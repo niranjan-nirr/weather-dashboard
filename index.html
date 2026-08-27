@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weather Dashboard</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{background:#e9eef5;display:flex;justify-content:center;padding:40px}
+.container{background:#fff;padding:30px;border-radius:15px;width:380px;box-shadow:0 5px 15px rgba(0,0,0,.15)}
+h1{text-align:center;color:#1565c0;margin-bottom:20px}
+.search{display:flex;gap:10px}
+input{flex:1;padding:12px;border:1px solid #ccc;border-radius:8px}
+button{background:#1565c0;color:#fff;border:none;padding:12px 18px;border-radius:8px;cursor:pointer}
+.card{margin-top:20px;background:#f4f7fb;padding:20px;border-radius:10px;display:none}
+.card h2{margin-bottom:10px}
+.row{margin:8px 0}
+.error{color:red;text-align:center;margin-top:15px}
+</style>
+</head>
+<body>
+
+<div class="container">
+<h1>Weather Dashboard</h1>
+
+<div class="search">
+<input type="text" id="city" placeholder="Enter city">
+<button onclick="getWeather()">Search</button>
+</div>
+
+<p class="error" id="error"></p>
+
+<div class="card" id="weatherCard">
+<h2 id="cityName"></h2>
+<div class="row">🌡 Temperature: <span id="temp"></span> °C</div>
+<div class="row">💨 Wind Speed: <span id="wind"></span> km/h</div>
+<div class="row">💧 Humidity: <span id="humidity"></span> %</div>
+</div>
+</div>
+
+<script>
+async function getWeather(){
+const city=document.getElementById("city").value.trim();
+const error=document.getElementById("error");
+const card=document.getElementById("weatherCard");
+
+error.textContent="";
+card.style.display="none";
+
+if(city===""){
+error.textContent="Please enter a city";
+return;
+}
+
+try{
+const geo=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${city}&count=1`);
+const geoData=await geo.json();
+
+if(!geoData.results){
+error.textContent="City not found";
+return;
+}
+
+const place=geoData.results[0];
+
+const weather=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,wind_speed_10m,relative_humidity_2m`);
+
+const data=await weather.json();
+
+document.getElementById("cityName").textContent=`${place.name}, ${place.country}`;
+document.getElementById("temp").textContent=data.current.temperature_2m;
+document.getElementById("wind").textContent=data.current.wind_speed_10m;
+document.getElementById("humidity").textContent=data.current.relative_humidity_2m;
+
+card.style.display="block";
+}catch(err){
+error.textContent="Something went wrong";
+}
+}
+</script>
+
+</body>
+</html>
